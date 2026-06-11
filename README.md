@@ -72,3 +72,11 @@ And return JSON:
 - Loading state with spinner
 - Result card with tags and detected objects
 - Mock mode for testing UI without backend
+
+---
+
+## Demo Credentials
+Use the following credentials to log in to the mobile app in demo mode:
+- **Phone number**: `0788123456`
+- **Password**: `password123`
+

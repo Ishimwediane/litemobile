@@ -1,10 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import '../services/analyzer_service.dart';
-import '../widgets/upload_zone.dart';
-import '../widgets/result_card.dart';
-import '../widgets/image_source_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,190 +8,118 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  File? _selectedImage;
-  bool _isLoading = false;
-  AnalysisResult? _result;
-  final TextEditingController _promptController = TextEditingController();
-  final ImagePicker _picker = ImagePicker();
-  late AnimationController _fadeController;
-  late Animation<double> _fadeAnimation;
+class _HomeScreenState extends State<HomeScreen> {
+  String _userName = 'Farmer';
 
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeOut,
-    );
+    _loadUser();
   }
 
-  @override
-  void dispose() {
-    _promptController.dispose();
-    _fadeController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickFromGallery() async {
-    final XFile? image = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-    );
-    if (image != null) _setImage(File(image.path));
-  }
-
-  Future<void> _pickFromCamera() async {
-    final XFile? image = await _picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 85,
-    );
-    if (image != null) _setImage(File(image.path));
-  }
-
-  void _setImage(File file) {
-    setState(() {
-      _selectedImage = file;
-      _result = null;
-    });
-    _fadeController.reset();
-  }
-
-  void _showImageSourceSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ImageSourceSheet(
-        onGallery: () {
-          Navigator.pop(context);
-          _pickFromGallery();
-        },
-        onCamera: () {
-          Navigator.pop(context);
-          _pickFromCamera();
-        },
-      ),
-    );
-  }
-
-  Future<void> _analyzeImage() async {
-    if (_selectedImage == null) {
-      _showSnack('Please upload or take a photo first.');
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _result = null;
-    });
-
-    try {
-      final result = await AnalyzerService.analyze(
-        imageFile: _selectedImage!,
-        prompt: _promptController.text.trim().isEmpty
-            ? 'Describe what you see in this image in detail.'
-            : _promptController.text.trim(),
-      );
-      setState(() => _result = result);
-      _fadeController.forward();
-    } catch (e) {
-      _showSnack('Analysis failed: ${e.toString()}');
-    } finally {
-      setState(() => _isLoading = false);
+  Future<void> _loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _userName = prefs.getString('current_user_name') ?? 'Farmer';
+      });
     }
   }
 
-  void _showSnack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg, style: const TextStyle(fontSize: 13)),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1A1A1A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+  String get _greeting {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F8),
-      appBar: _buildAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Hero text
+              // ── Header ──────────────────────────────────────────────────
+              _buildHeader(),
+              const SizedBox(height: 20),
+
+              // ── Hero banner ──────────────────────────────────────────────
+              _buildHeroBanner(),
+              const SizedBox(height: 24),
+
+              // ── Section title ────────────────────────────────────────────
               const Text(
-                'What do you want\nto analyze?',
+                'Potato Diseases Guide',
                 style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
                   color: Color(0xFF0D0D0D),
-                  height: 1.3,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               const Text(
-                'Upload an image or take a photo and ask anything.',
-                style: TextStyle(fontSize: 14, color: Color(0xFF888888)),
+                'Learn to identify common potato leaf conditions',
+                style: TextStyle(fontSize: 12, color: Color(0xFF888888)),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
 
-              // Upload zone
-              UploadZone(
-                selectedImage: _selectedImage,
-                onTap: _showImageSourceSheet,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Camera / Gallery quick buttons
-              Row(
-                children: [
-                  _QuickButton(
-                    icon: Icons.camera_alt_rounded,
-                    label: 'Camera',
-                    onTap: _pickFromCamera,
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickButton(
-                    icon: Icons.photo_library_rounded,
-                    label: 'Gallery',
-                    onTap: _pickFromGallery,
-                  ),
+              // ── Disease cards ─────────────────────────────────────────────
+              _DiseaseCard(
+                title: 'Early Blight',
+                tag: 'Fungal',
+                tagColor: const Color(0xFFE67E22),
+                tagBg: const Color(0xFFFEF3E2),
+                icon: Icons.coronavirus_outlined,
+                iconColor: const Color(0xFFE67E22),
+                description:
+                    'Caused by Alternaria solani. Dark brown spots with concentric rings appear on older leaves first. Spreads upward during warm, humid conditions.',
+                tips: [
+                  'Apply copper-based fungicide',
+                  'Remove infected lower leaves',
+                  'Ensure good air circulation',
                 ],
+                tipColor: const Color(0xFFE67E22),
               ),
+              const SizedBox(height: 14),
 
-              const SizedBox(height: 20),
+              _DiseaseCard(
+                title: 'Late Blight',
+                tag: 'Urgent',
+                tagColor: const Color(0xFFE53935),
+                tagBg: const Color(0xFFFDECEC),
+                icon: Icons.warning_amber_rounded,
+                iconColor: const Color(0xFFE53935),
+                description:
+                    'Caused by Phytophthora infestans. Water-soaked lesions appear on leaves and quickly turn dark brown. Extremely destructive — can destroy an entire crop rapidly.',
+                tips: [
+                  'Apply fungicide immediately',
+                  'Remove and destroy infected material',
+                  'Avoid overhead watering',
+                ],
+                tipColor: const Color(0xFFE53935),
+              ),
+              const SizedBox(height: 14),
 
-              // Prompt input
-              _buildPromptInput(),
-
-              const SizedBox(height: 20),
-
-              // Analyze button
-              _buildAnalyzeButton(),
-
-              const SizedBox(height: 24),
-
-              // Loading
-              if (_isLoading) _buildLoading(),
-
-              // Result
-              if (_result != null && !_isLoading)
-                FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: ResultCard(result: _result!),
-                ),
-
+              _DiseaseCard(
+                title: 'Healthy Potato',
+                tag: 'Normal',
+                tagColor: const Color(0xFF3EB75A),
+                tagBg: const Color(0xFFEAF7EE),
+                icon: Icons.eco_rounded,
+                iconColor: const Color(0xFF3EB75A),
+                description:
+                    'A healthy potato plant has vibrant green leaves with no spots, lesions, or discoloration. Proper watering and nutrient management keeps plants disease-free.',
+                tips: [
+                  'Monitor every 3–5 days',
+                  'Maintain proper soil nutrition',
+                  'Rotate crops each season',
+                ],
+                tipColor: const Color(0xFF3EB75A),
+              ),
               const SizedBox(height: 40),
             ],
           ),
@@ -205,134 +128,134 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: const Color(0xFFF7F7F8),
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      title: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: const Color(0xFF185FA5),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(Icons.image_search_rounded,
-                color: Colors.white, size: 18),
-          ),
-          const SizedBox(width: 10),
-          const Text(
-            'Image Analyzer',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF0D0D0D),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPromptInput() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E5E5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(
-        children: [
-          const Icon(Icons.auto_awesome_rounded,
-              color: Color(0xFF185FA5), size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _promptController,
-              maxLines: 3,
-              minLines: 1,
-              decoration: const InputDecoration(
-                hintText: 'Ask anything about the image...\n(optional)',
-                hintStyle: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFFBBBBBB),
-                  height: 1.5,
-                ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 12),
-              ),
-              style: const TextStyle(fontSize: 14, color: Color(0xFF1A1A1A)),
-            ),
-          ),
-          if (_promptController.text.isNotEmpty)
-            GestureDetector(
-              onTap: () => setState(() => _promptController.clear()),
-              child: const Icon(Icons.close_rounded,
-                  color: Color(0xFFBBBBBB), size: 18),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAnalyzeButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _analyzeImage,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF185FA5),
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFCCDDEE),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          elevation: 0,
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.auto_fix_high_rounded, size: 18),
-            SizedBox(width: 8),
             Text(
-              'Analyze Image',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              '$_greeting,',
+              style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF777777),
+                  fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Text(
+                  _userName,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0D0D0D),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Text('👋', style: TextStyle(fontSize: 20)),
+              ],
             ),
           ],
         ),
-      ),
+        // Logo badge
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: const Color(0xFF3EB75A).withValues(alpha: 0.10),
+            shape: BoxShape.circle,
+            border: Border.all(
+                color: const Color(0xFF3EB75A).withValues(alpha: 0.30)),
+          ),
+          child: ClipOval(
+            child: Image.asset(
+              'assets/mobilogo.png',
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.eco_rounded,
+                color: Color(0xFF3EB75A),
+                size: 22,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildLoading() {
+  Widget _buildHeroBanner() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      alignment: Alignment.center,
-      child: Column(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF3EB75A), Color(0xFF2E8F45)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3EB75A).withValues(alpha: 0.30),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
         children: [
-          const SizedBox(
-            width: 36,
-            height: 36,
-            child: CircularProgressIndicator(
-              color: Color(0xFF185FA5),
-              strokeWidth: 2.5,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'AI Leaf Diagnosis',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Snap a photo of your potato leaf and get instant disease detection powered by AI.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.85),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Go to Detect →',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF3EB75A),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          const Text(
-            'Analyzing your image...',
-            style: TextStyle(fontSize: 13, color: Color(0xFF888888)),
+          const SizedBox(width: 12),
+          Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.spa_rounded, color: Colors.white, size: 36),
           ),
         ],
       ),
@@ -340,45 +263,135 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
-class _QuickButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+// ─────────────────────────────────────────────────────────────────────────────
 
-  const _QuickButton({
+class _DiseaseCard extends StatelessWidget {
+  final String title;
+  final String tag;
+  final Color tagColor;
+  final Color tagBg;
+  final IconData icon;
+  final Color iconColor;
+  final String description;
+  final List<String> tips;
+  final Color tipColor;
+
+  const _DiseaseCard({
+    required this.title,
+    required this.tag,
+    required this.tagColor,
+    required this.tagBg,
     required this.icon,
-    required this.label,
-    required this.onTap,
+    required this.iconColor,
+    required this.description,
+    required this.tips,
+    required this.tipColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5E5E5)),
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Card header ──────────────────────────────────────────────────
+          Row(
             children: [
-              Icon(icon, color: const Color(0xFF185FA5), size: 18),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF1A1A1A),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tagBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0D0D0D),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: tagBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: tagColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+
+          // ── Description ──────────────────────────────────────────────────
+          Text(
+            description,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: Color(0xFF555555),
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // ── Divider ──────────────────────────────────────────────────────
+          Divider(color: Colors.grey.withValues(alpha: 0.15), height: 1),
+          const SizedBox(height: 10),
+
+          // ── Tips ─────────────────────────────────────────────────────────
+          ...tips.map((t) => Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle_outline_rounded,
+                        size: 14, color: tipColor),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        t,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: tipColor.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+        ],
       ),
     );
   }

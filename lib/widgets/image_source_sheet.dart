@@ -50,7 +50,7 @@ class ImageSourceSheet extends StatelessWidget {
                     icon: Icons.camera_alt_rounded,
                     label: 'Camera',
                     subtitle: 'Take a new photo',
-                    color: const Color(0xFF185FA5),
+                    color: const Color(0xFF3EB75A),
                     bgColor: const Color(0xFFE6F1FB),
                     onTap: onCamera,
                   ),

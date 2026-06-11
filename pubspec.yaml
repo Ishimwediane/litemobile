@@ -1,5 +1,5 @@
-name: image_analyzer
-description: AI-powered image analyzer app
+name: mobikd
+description: MobiKD — AI Potato Disease Detector powered by Knowledge Distillation
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -14,6 +14,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   image: ^4.1.7
   flutter_litert: ^2.4.0
+  image_cropper: ^12.2.1
+  shared_preferences: ^2.5.5
+  connectivity_plus: ^6.0.3
 
 dev_dependencies:
   flutter_test:
@@ -23,6 +26,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/models/literob_quantized.tflite
+    - assets/logo.png
+    - assets/mobilogo.png
+    - assets/models/kd_mobilenetv2_leaf_validator_float16.tflite
+    - assets/models/kd_mobilenetv2_potato_disease_float16.tflite

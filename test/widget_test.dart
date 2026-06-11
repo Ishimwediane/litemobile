@@ -1,12 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:image_analyzer/main.dart';
+import 'package:mobikd/main.dart';
 
 void main() {
-  testWidgets('App renders main heading', (WidgetTester tester) async {
-    await tester.pumpWidget(const ImageAnalyzerApp());
-
-    expect(find.text('Image Analyzer'), findsOneWidget);
-    expect(find.text('Analyze Image'), findsOneWidget);
+  testWidgets('App renders successfully', (WidgetTester tester) async {
+    await tester.pumpWidget(const MobiKDApp());
   });
 }

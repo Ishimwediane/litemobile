@@ -1,13 +1,13 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 class UploadZone extends StatelessWidget {
-  final File? selectedImage;
+  final Uint8List? imageBytes;
   final VoidCallback onTap;
 
   const UploadZone({
     super.key,
-    required this.selectedImage,
+    required this.imageBytes,
     required this.onTap,
   });
 
@@ -18,15 +18,15 @@ class UploadZone extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         width: double.infinity,
-        height: selectedImage != null ? 240 : 160,
+        height: imageBytes != null ? 240 : 160,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selectedImage != null
-                ? const Color(0xFF185FA5).withValues(alpha: 0.4)
+            color: imageBytes != null
+                ? const Color(0xFF3EB75A).withValues(alpha: 0.4)
                 : const Color(0xFFDDDDDD),
-            width: selectedImage != null ? 1.5 : 1,
+            width: imageBytes != null ? 1.5 : 1,
           ),
           boxShadow: [
             BoxShadow(
@@ -37,11 +37,11 @@ class UploadZone extends StatelessWidget {
           ],
         ),
         clipBehavior: Clip.hardEdge,
-        child: selectedImage != null
+        child: imageBytes != null
             ? Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.file(selectedImage!, fit: BoxFit.cover),
+                  Image.memory(imageBytes!, fit: BoxFit.cover),
                   Positioned(
                     top: 10,
                     right: 10,
@@ -83,13 +83,13 @@ class UploadZone extends StatelessWidget {
                     ),
                     child: const Icon(
                       Icons.add_photo_alternate_rounded,
-                      color: Color(0xFF185FA5),
+                      color: Color(0xFF3EB75A),
                       size: 26,
                     ),
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Tap to upload or take a photo',
+                    'Tap to upload a photo',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
